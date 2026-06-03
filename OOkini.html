@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ookini | Café de Especialidad</title>
+    
+    <!-- Hojas de estilo para el Mapa Interactivo (Leaflet) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    
+    <style>
+        /* --- VARIABLES DE COLOR (Cálidos y Acogedores) --- */
+        :root {
+            --bg-color: #FDF8F5; /* Crema suave */
+            --text-main: #3E2723; /* Marrón muy oscuro */
+            --text-light: #5D4037; /* Marrón medio */
+            --accent-color: #D35400; /* Naranja quemado cálido */
+            --accent-hover: #E67E22;
+            --card-bg: #FFFFFF;
+            --border-radius: 12px;
+        }
+
+        /* --- ESTILOS GENERALES --- */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.6;
+        }
+
+        h1, h2, h3 {
+            font-family: 'Georgia', serif; /* Tipografía clásica y hogareña */
+            color: var(--text-main);
+        }
+
+        a {
+            text-decoration: none;
+            color: inherit;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* --- NAVEGACIÓN --- */
+        header {
+            background-color: var(--bg-color);
+            padding: 15px 0;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .nav-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.8rem;
+            font-weight: bold;
+            font-family: 'Georgia', serif;
+            color: var(--accent-color);
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 20px;
+        }
+
+        .nav-links a {
+            font-weight: 500;
+            transition: color 0.3s;
+            cursor: pointer;
+        }
+
+        .nav-links a:hover {
+            color: var(--accent-color);
+        }
+
+        /* Menú Hamburguesa (Móvil) */
+        .hamburger {
+            display: none;
+            cursor: pointer;
+            font-size: 1.5rem;
+        }
+
+        /* --- SECCIONES --- */
+        section {
+            padding: 80px 0;
+        }
+
+        .section-title {
+            text-align: center;
+            font-size: 2.5rem;
+            margin-bottom: 40px;
+            color: var(--accent-color);
+        }
+
+        /* --- HERO --- */
+        .hero {
+            height: 80vh;
+            min-height: 500px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            background: linear-gradient(rgba(62, 39, 35, 0.7), rgba(62, 39, 35, 0.7)), url('https://images.unsplash.com/photo-1497935586351-b67a49e012bf?auto=format&fit=crop&w=1200&q=80') center/cover;
+            color: white;
+        }
+
+        .hero h1 {
+            color: white;
+            font-size: 4rem;
+            margin-bottom: 10px;
+        }
+
+        .hero p {
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+            font-weight: 300;
+        }
+
+        .btn {
+            display: inline-block;
+            background-color: var(--accent-color);
+            color: white;
+            padding: 12px 25px;
+            border-radius: 30px;
+            font-weight: bold;
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.2s;
+            font-size: 1rem;
+        }
+
+        .btn:hover {
+            background-color: var(--accent-hover);
+            transform: translateY(-2px);
+        }
+
+        /* --- MENÚ --- */
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+        }
+
+        .menu-card {
+            background-color: var(--card-bg);
+            padding: 30px;
+            border-radius: var(--border-radius);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            text-align: center;
+            border-top: 4px solid var(--accent-color);
+        }
+
+        .menu-card h3 {
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+        }
+
+        .menu-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px dashed #e0e0e0;
+        }
+
+        .badge {
+            display: inline-block;
+            background-color: #FAD7A1;
+            color: #8C5200;
+            font-size: 0.8rem;
+            padding: 3px 8px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        /* --- RESERVAS --- */
+        .reservas-container {
+            background-color: var(--card-bg);
+            padding: 40px;
+            border-radius: var(--border-radius);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .status-board {
+            background-color: var(--bg-color);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            text-align: center;
+            font-size: 0.9rem;
+            border: 1px solid #e0e0e0;
+        }
+
+        .status-board span {
+            font-weight: bold;
+            color: var(--accent-color);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 1rem;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--accent-color);
+        }
+
+        .message-box {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            display: none;
+            text-align: center;
+        }
+
+        .msg-error {
+            background-color: #FDE8E8;
+            color: #C53030;
+            border: 1px solid #F8B4B4;
+        }
+
+        .msg-success {
+            background-color: #DEF7EC;
+            color: #03543F;
+            border: 1px solid #8CE0C6;
+        }
+
+        /* --- UBICACIÓN Y HORARIOS --- */
+        .ubicacion-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            align-items: center;
+        }
+
+        .info-practica {
+            background-color: var(--card-bg);
+            padding: 30px;
+            border-radius: var(--border-radius);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+
+        .info-practica h3 {
+            margin-bottom: 15px;
+        }
+
+        .info-practica p {
+            margin-bottom: 10px;
+        }
+
+        /* Contenedor del mapa Leaflet interactivo */
+        .mapa-container {
+            width: 100%;
+            height: 350px;
+            border-radius: var(--border-radius);
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            border: 2px solid #E6D2C5;
+            z-index: 1;
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* --- PÁGINA INDEPENDIENTE DE NUESTRA HISTORIA --- */
+        .historia-page-container {
+            background-color: #FDF8F5;
+            min-height: 100vh;
+            padding-bottom: 60px;
+        }
+
+        .historia-hero {
+            background: linear-gradient(rgba(62, 39, 35, 0.85), rgba(62, 39, 35, 0.85)), url('https://images.unsplash.com/photo-1541167760496-1628856ab772?auto=format&fit=crop&w=1200&q=80') center/cover;
+            color: white;
+            text-align: center;
+            padding: 120px 20px;
+        }
+
+        .historia-hero h1 {
+            color: white;
+            font-size: 3.5rem;
+            margin-bottom: 15px;
+        }
+
+        .historia-body {
+            max-width: 800px;
+            margin: -60px auto 0 auto;
+            background-color: white;
+            padding: 50px 40px;
+            border-radius: var(--border-radius);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            position: relative;
+            z-index: 10;
+        }
+
+        .historia-body p {
+            font-size: 1.15rem;
+            margin-bottom: 25px;
+            color: var(--text-light);
+            text-align: justify;
+        }
+
+        .historia-quote {
+            border-left: 4px solid var(--accent-color);
+            padding-left: 20px;
+            font-style: italic;
+            font-size: 1.25rem;
+            color: var(--accent-color);
+            margin: 30px 0;
+            font-family: 'Georgia', serif;
+        }
+
+        .historia-footer-btn {
+            text-align: center;
+            margin-top: 40px;
+        }
+
+        /* --- FOOTER --- */
+        footer {
+            background-color: var(--text-main);
+            color: white;
+            text-align: center;
+            padding: 30px 0;
+        }
+
+        /* --- RESPONSIVIDAD (Móviles y Tablets) --- */
+        @media (max-width: 768px) {
+            .nav-links {
+                display: none;
+                flex-direction: column;
+                position: absolute;
+                top: 60px;
+                left: 0;
+                width: 100%;
+                background-color: var(--card-bg);
+                padding: 20px 0;
+                text-align: center;
+                box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            }
+
+            .nav-links.active {
+                display: flex;
+            }
+
+            .hamburger {
+                display: block;
+            }
+
+            .ubicacion-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .hero h1 {
+                font-size: 3rem;
+            }
+
+            .historia-hero h1 {
+                font-size: 2.5rem;
+            }
+
+            .historia-body {
+                padding: 30px 20px;
+                margin-top: -30px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- CONTENEDOR PRINCIPAL: SITIO WEB OOKINI -->
+    <div id="main-landing">
+        <!-- CABECERA Y NAVEGACIÓN -->
+        <header>
+            <div class="container nav-container">
+                <div class="logo">OOKINI</div>
+                <div class="hamburger" id="hamburger-menu">☰</div>
+                <nav class="nav-links" id="nav-links">
+                    <a href="#inicio">Inicio</a>
+                    <!-- Evento JS para abrir la historia en pestaña independiente -->
+                    <a href="#" onclick="abrirNuestraHistoria(event)">Nuestra Historia ↗</a>
+                    <a href="#menu">Menú</a>
+                    <a href="#reservas">Reservas</a>
+                    <a href="#ubicacion">Ubicación</a>
+                </nav>
+            </div>
+        </header>
+
+        <main>
+            <!-- SECCIÓN HERO -->
+            <section id="inicio" class="hero">
+                <div class="container">
+                    <h1>Bienvenido a tu refugio</h1>
+                    <p>Ookini significa "gracias". Gracias por compartir un momento de paz con nuestro café de especialidad.</p>
+                    <a href="#reservas" class="btn">Haz una reserva</a>
+                </div>
+            </section>
+
+            <!-- SECCIÓN MENÚ -->
+            <section id="menu" style="background-color: #F5EBE1;">
+                <div class="container">
+                    <h2 class="section-title">Nuestro Menú</h2>
+                    <div class="menu-grid">
+                        
+                        <!-- Preparaciones Especiales -->
+                        <div class="menu-card">
+                            <h3>Preparaciones Especiales</h3>
+                            <span class="badge">Requiere Reserva previa</span>
+                            <p style="font-size: 0.9rem; margin-bottom: 20px; color: var(--text-light);">Máximo 2 tazas por persona.</p>
+                            
+                            <div class="menu-item">
+                                <span>V60</span>
+                                <strong>$5</strong>
+                            </div>
+                            <div class="menu-item">
+                                <span>Kyoto drip</span>
+                                <strong>$7</strong>
+                            </div>
+                            <div class="menu-item">
+                                <span>Siphon</span>
+                                <strong>$8</strong>
+                            </div>
+                        </div>
+
+                        <!-- Walk-in -->
+                        <div class="menu-card">
+                            <h3>Prensa Francesa</h3>
+                            <span class="badge" style="background-color: #D1E7DD; color: #0F5132;">Walk-in (Sin reserva)</span>
+                            <p style="font-size: 0.9rem; margin-bottom: 20px; color: var(--text-light);">Pasa cuando quieras. Sin límite.</p>
+                            
+                            <div class="menu-item" style="border:none;">
+                                <span>Taza de Prensa Francesa</span>
+                                <strong>$3</strong>
+                            </div>
+                        </div>
+
+                        <!-- Catas -->
+                        <div class="menu-card">
+                            <h3>Cata Semanal</h3>
+                            <span class="badge">Cupos Limitados</span>
+                            <p style="font-size: 0.9rem; margin-bottom: 20px; color: var(--text-light);">Una experiencia inmersiva. Incluye varias degustaciones.</p>
+                            
+                            <div class="menu-item" style="border:none;">
+                                <span>Entrada Individual</span>
+                                <strong>$25</strong>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECCIÓN RESERVAS (Lógica JS) -->
+            <section id="reservas" class="container">
+                <h2 class="section-title">Reserva tu Experiencia</h2>
+                
+                <div class="reservas-container">
+                    <div class="status-board">
+                        Disponibilidad hoy: <span id="tazas-restantes">50</span> tazas especiales | 
+                        Cupos para cata: <span id="cupos-cata-restantes">8</span>
+                    </div>
+
+                    <form id="form-reserva">
+                        <div class="form-group">
+                            <label for="nombre">Tu Nombre</label>
+                            <input type="text" id="nombre" class="form-control" required placeholder="Ej. María Pérez">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="tipo-cafe">¿Qué deseas reservar?</label>
+                            <select id="tipo-cafe" class="form-control" required>
+                                <option value="" disabled selected>Selecciona una opción...</option>
+                                <option value="especial">Preparación Especial (V60, Kyoto, Siphon)</option>
+                                <option value="cata">Cupo para Cata Semanal ($25)</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="cantidad">Cantidad</label>
+                            <input type="number" id="cantidad" class="form-control" min="1" required placeholder="Cantidad">
+                            <small style="color: var(--text-light); margin-top: 5px; display: block;">Nota: Máximo 2 tazas por persona para preparaciones especiales.</small>
+                        </div>
+
+                        <button type="submit" class="btn" style="width: 100%;">Confirmar Reserva</button>
+                    </form>
+
+                    <div id="mensaje-box" class="message-box"></div>
+                </div>
+            </section>
+
+            <!-- SECCIÓN UBICACIÓN -->
+            <section id="ubicacion" style="background-color: #F5EBE1;">
+                <div class="container">
+                    <h2 class="section-title">Ven a visitarnos</h2>
+                    <div class="ubicacion-grid">
+                        <div class="info-practica">
+                            <h3>Horario de Atención</h3>
+                            <p><strong>Lunes a Domingo:</strong> 8:00 a.m. - 8:00 p.m.</p>
+                            <hr style="margin: 20px 0; border: 0; border-top: 1px solid #ccc;">
+                            <h3>Contacto</h3>
+                            <p>Email: hola@ookinicafe.com</p>
+                            <!-- El enlace directo de Google Maps exacto provisto por el usuario -->
+                            <a href="https://maps.app.goo.gl/VqCipXpnH3xiAGc96" target="_blank" class="btn" style="margin-top: 15px;">Abrir en Google Maps</a>
+                        </div>
+                        <div class="mapa-container">
+                            <!-- Mapa interactivo Leaflet (OpenStreetMap) seguro, rápido y 100% responsivo sin bloqueos -->
+                            <div id="map"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <div class="container">
+                <p>&copy; 2026 Ookini Café de Especialidad. Proyecto Educativo.</p>
+            </div>
+        </footer>
+    </div>
+
+
+    <!-- CONTENEDOR INDEPENDIENTE: NUESTRA HISTORIA (Se activa mediante query params) -->
+    <div id="historia-page" style="display: none;">
+        <div class="historia-page-container">
+            <header>
+                <div class="container nav-container">
+                    <div class="logo">OOKINI</div>
+                    <a href="javascript:void(0)" onclick="volverInicio()" class="btn" style="padding: 8px 20px;">← Volver al Inicio</a>
+                </div>
+            </header>
+
+            <div class="historia-hero">
+                <h1>Nuestra Historia</h1>
+                <p>El origen de nuestra gratitud por el café artesanal</p>
+            </div>
+
+            <div class="container">
+                <div class="historia-body">
+                    <h2>Un refugio inspirado en Kioto</h2>
+                    <br>
+                    <p>En Kansai, la región de Japón donde se encuentra la majestuosa ciudad de Kioto, la palabra <strong>"Ookini" (おおきに)</strong> se utiliza para expresar una profunda gratitud y agradecimiento. No es un simple "gracias", es una palabra cargada de cercanía, calidez y afecto.</p>
+                    
+                    <div class="historia-quote">
+                        "Preparamos cada taza de café pensando en la hospitalidad tradicional japonesa (Omotenashi): anticipar las necesidades de nuestro invitado para regalarle un momento de perfecta armonía."
+                    </div>
+
+                    <p>Hemos diseñado este espacio para que te sientas en casa, lejos del ruido exterior. Nos especializamos en métodos lentos, meticulosos y conscientes de filtrado. Rindiendo un especial homenaje al famoso método <em>Kyoto drip</em> (extracción lenta gota a gota con agua fría), extraemos los matices más sutiles y delicados que cada grano de café de especialidad tiene para contar.</p>
+                    
+                    <p>Creemos en la calma, en los procesos bien ejecutados y en que cada visita sea una oportunidad para decirte: <strong>Ookini, gracias por estar aquí con nosotros.</strong></p>
+
+                    <div class="historia-footer-btn">
+                        <button onclick="volverInicio()" class="btn">Explorar el menú y reservar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- SCRIPTS DE LEAFLET (Mapa de código abierto ultra-estable) -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <!-- LOGICA JAVASCRIPT -->
+    <script>
+        // 1. Lógica del Sistema de Rutas Emulado (Respeta la regla de Un Solo Archivo)
+        // Detecta si la URL tiene el parámetro '?page=historia' para cargar solo "Nuestra Historia"
+        function comprobarRuta() {
+            const parametros = new URLSearchParams(window.location.search);
+            const mainLanding = document.getElementById('main-landing');
+            const historiaPage = document.getElementById('historia-page');
+
+            if (parametros.get('page') === 'historia') {
+                mainLanding.style.display = 'none';
+                historiaPage.style.display = 'block';
+                document.title = "Nuestra Historia | Ookini";
+                window.scrollTo(0, 0);
+            } else {
+                mainLanding.style.display = 'block';
+                historiaPage.style.display = 'none';
+                document.title = "Ookini | Café de Especialidad";
+                
+                // Inicializar mapa solo si el contenedor del landing está visible
+                setTimeout(inicializarMapa, 200);
+            }
+        }
+
+        // Abre la sección "Nuestra Historia" en otra pestaña
+        function abrirNuestraHistoria(event) {
+            if (event) event.preventDefault();
+            // Genera la URL limpia del mismo archivo con el parámetro asignado
+            const urlLimpia = window.location.href.split('?')[0].split('#')[0];
+            window.open(urlLimpia + '?page=historia', '_blank');
+        }
+
+        // Regresar a la página principal
+        function volverInicio() {
+            const urlLimpia = window.location.href.split('?')[0].split('#')[0];
+            window.location.href = urlLimpia;
+        }
+
+        // Ejecutar ruteo al iniciar la página
+        window.addEventListener('load', comprobarRuta);
+
+
+        // 2. Lógica del Menú Hamburguesa (Responsive)
+        const hamburger = document.getElementById('hamburger-menu');
+        const navLinks = document.getElementById('nav-links');
+
+        hamburger.addEventListener('click', () => {
+            navLinks.classList.toggle('active');
+        });
+
+        // Cerrar menú al hacer clic en un enlace (móviles)
+        navLinks.querySelectorAll('a').forEach(link => {
+            link.addEventListener('click', () => {
+                if(window.innerWidth <= 768) {
+                    navLinks.classList.remove('active');
+                }
+            });
+        });
+
+
+        // 3. Lógica de Negocio (Reglas de Ookini)
+        let inventario = {
+            tazasEspeciales: 50,
+            cuposCata: 8
+        };
+
+        const formReserva = document.getElementById('form-reserva');
+        const msgBox = document.getElementById('mensaje-box');
+        const displayTazas = document.getElementById('tazas-restantes');
+        const displayCatas = document.getElementById('cupos-cata-restantes');
+
+        function mostrarMensaje(texto, tipo) {
+            msgBox.textContent = texto;
+            msgBox.className = 'message-box';
+            msgBox.classList.add(tipo === 'error' ? 'msg-error' : 'msg-success');
+            msgBox.style.display = 'block';
+            
+            setTimeout(() => {
+                msgBox.style.display = 'none';
+            }, 5000);
+        }
+
+        function actualizarUI() {
+            displayTazas.textContent = inventario.tazasEspeciales;
+            displayCatas.textContent = inventario.cuposCata;
+        }
+
+        formReserva.addEventListener('submit', function(evento) {
+            evento.preventDefault();
+
+            const nombre = document.getElementById('nombre').value;
+            const tipo = document.getElementById('tipo-cafe').value;
+            const cantidad = parseInt(document.getElementById('cantidad').value);
+
+            if (tipo === 'especial') {
+                if (cantidad > 2) {
+                    mostrarMensaje('¡Lo sentimos! La regla de la casa es un máximo de 2 tazas de preparación especial por persona.', 'error');
+                    return;
+                }
+                if (cantidad > inventario.tazasEspeciales) {
+                    mostrarMensaje(`Solo nos quedan ${inventario.tazasEspeciales} tazas especiales el día de hoy.`, 'error');
+                    return;
+                }
+                
+                inventario.tazasEspeciales -= cantidad;
+                mostrarMensaje(`¡Ookini, ${nombre}! Tu reserva por ${cantidad} taza(s) especial(es) está confirmada.`, 'success');
+
+            } else if (tipo === 'cata') {
+                if (cantidad > inventario.cuposCata) {
+                    mostrarMensaje(`Solo nos quedan ${inventario.cuposCata} cupos para la cata de esta semana.`, 'error');
+                    return;
+                }
+                
+                inventario.cuposCata -= cantidad;
+                mostrarMensaje(`¡Ookini, ${nombre}! Tu lugar para la cata está reservado (${cantidad} cupo(s)).`, 'success');
+            }
+
+            actualizarUI();
+            formReserva.reset();
+        });
+
+
+        // 4. Lógica de Inicialización del Mapa de Leaflet (Sin errores y súper fluido)
+        let mapaInstancia = null;
+
+        function inicializarMapa() {
+            // Asegurar que no se duplique la instancia del mapa en cambios de vista
+            if (mapaInstancia !== null) {
+                mapaInstancia.invalidateSize();
+                return;
+            }
+
+            const coordenadasKyoto = [35.0116, 135.7681]; // Coordenadas del café Ookini conceptual en Kioto, Japón
+            
+            // Crear mapa
+            mapaInstancia = L.map('map', {
+                center: coordenadasKyoto,
+                zoom: 14,
+                scrollWheelZoom: false // Evita molestia de scroll accidental al navegar la web
+            });
+
+            // Agregar diseño de calles OpenStreetMap
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+            }).addTo(mapaInstancia);
+
+            // Agregar pin de ubicación con pop-up cálido de bienvenida
+            L.marker(coordenadasKyoto).addTo(mapaInstancia)
+                .bindPopup('<b>Ookini Café de Especialidad</b><br>Kioto, Japón.<br><small>Tu refugio de paz.</small>')
+                .openPopup();
+        }
+    </script>
+</body>
+</html>
